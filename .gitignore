@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# 开发 / 临时文件
+_frames/
+_ocr_frames.py
+_ocr_result.txt
+_pip_install.log
+
+# 系统文件
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 源视频 / 媒体文件（不提交到代码仓库）
+*.mp4
+*.mov
+*.avi
+*.mkv
