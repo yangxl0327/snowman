@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>电子雪人 · 初雪 The First Snow</title>
+<style>
+  html, body { margin: 0; padding: 0; overflow: hidden; background: #0d1b2a; }
+  canvas { display: block; cursor: default; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let W = 0, H = 0, groundY = 0;
+
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+  groundY = Math.round(H * 0.72);
+}
+window.addEventListener('resize', resize);
+resize();
+
+// 星空（固定分布，用固定伪随机种子）
+const stars = [];
+(function makeStars() {
+  let seed = 20251207;
+  function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
+  for (let i = 0; i < 80; i++) {
+    stars.push({ x: rnd(), y: rnd() * 0.6, r: rnd() * 1.5 + 0.5 });
+  }
+})();
+
+function circle(cx, cy, r, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawSnowman(cx) {
+  const gy = groundY;
+  // 三个身体圆
+  circle(cx, gy - 130, 100, '#fbfdff');
+  circle(cx, gy - 260, 68, '#fbfdff');
+  circle(cx, gy - 365, 50, '#fbfdff');
+  // 眼睛
+  circle(cx - 18, gy - 390, 5, '#1c2833');
+  circle(cx + 18, gy - 390, 5, '#1c2833');
+  // 胡萝卜鼻子
+  ctx.fillStyle = '#e67e22';
+  ctx.beginPath();
+  ctx.moveTo(cx, gy - 375);
+  ctx.lineTo(cx + 38, gy - 368);
+  ctx.lineTo(cx, gy - 368);
+  ctx.closePath();
+  ctx.fill();
+  // 嘴巴
+  circle(cx - 12, gy - 350, 3, '#1c2833');
+  circle(cx, gy - 354, 3, '#1c2833');
+  circle(cx + 12, gy - 350, 3, '#1c2833');
+  // 帽子（帽身 + 帽檐）
+  ctx.fillStyle = '#1a1a2e';
+  ctx.fillRect(cx - 40, gy - 450, 80, 42);
+  ctx.fillRect(cx - 52, gy - 408, 104, 10);
+  // 红围巾（脖子一圈 + 垂下）
+  ctx.fillStyle = '#c0392b';
+  ctx.fillRect(cx - 50, gy - 315, 100, 14);
+  ctx.fillRect(cx + 28, gy - 315, 18, 46);
+  // 纽扣
+  circle(cx, gy - 285, 7, '#1c2833');
+  circle(cx, gy - 260, 7, '#1c2833');
+  circle(cx, gy - 235, 7, '#1c2833');
+  // 树枝手臂
+  ctx.strokeStyle = '#8d6e63';
+  ctx.lineWidth = 6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx - 60, gy - 270);
+  ctx.lineTo(cx - 120, gy - 240);
+  ctx.lineTo(cx - 135, gy - 260);
+  ctx.moveTo(cx - 125, gy - 250);
+  ctx.lineTo(cx - 130, gy - 235);
+  ctx.moveTo(cx + 60, gy - 270);
+  ctx.lineTo(cx + 120, gy - 240);
+  ctx.lineTo(cx + 135, gy - 260);
+  ctx.moveTo(cx + 125, gy - 250);
+  ctx.lineTo(cx + 130, gy - 235);
+  ctx.stroke();
+}
+
+function drawMoon() {
+  ctx.fillStyle = '#f7f1c8';
+  ctx.beginPath();
+  ctx.arc(W * 0.78, H * 0.16, 35, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawTitles() {
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 26px "Microsoft YaHei", "PingFang SC", sans-serif';
+  ctx.fillText('初雪 · The First Snow', W / 2, 55);
+  ctx.fillStyle = '#cfe3f7';
+  ctx.font = '14px "Microsoft YaHei", "PingFang SC", sans-serif';
+  ctx.fillText('电子雪人', W / 2, 82);
+}
+
+// 雪花
+const flakes = [];
+for (let i = 0; i < 90; i++) flakes.push(newFlake(true));
+function newFlake(any) {
+  return {
+    x: Math.random() * W,
+    y: any ? Math.random() * H : -5,
+    r: Math.random() * 2.5 + 1.5,
+    vy: Math.random() * 1.6 + 0.6,
+    drift: Math.random() - 0.5
+  };
+}
+
+// 主循环
+function loop() {
+  // 夜空背景
+  ctx.fillStyle = '#0d1b2a';
+  ctx.fillRect(0, 0, W, H);
+  // 星星
+  ctx.fillStyle = '#ffffff';
+  for (const s of stars) {
+    ctx.beginPath();
+    ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  drawMoon();
+  // 雪地
+  ctx.fillStyle = '#e8f0f8';
+  ctx.fillRect(0, groundY, W, H - groundY);
+  drawSnowman(W / 2);
+  // 雪花飘落
+  for (const f of flakes) {
+    f.y += f.vy;
+    f.x += f.drift;
+    if (Math.random() < 0.02) f.drift = Math.random() - 0.5;
+    if (f.y > groundY) { f.y = -5; f.x = Math.random() * W; }
+    if (f.x > W) f.x = 0;
+    else if (f.x < 0) f.x = W;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  drawTitles();
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
